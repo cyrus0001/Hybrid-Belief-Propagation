@@ -1,7 +1,6 @@
 [package]
 name = "python_kyber512"
 version = "0.1.0"
-authors = ["Mintu Adak <mintuadak25@cse.iitk.ac.in>"]
 edition = "2026"
 
 [lib]
