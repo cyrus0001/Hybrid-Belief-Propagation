@@ -6,7 +6,6 @@ from importlib import import_module
 import python.version as version
 
 python_kyber = import_module(f"python_kyber{version.KYBER_VERSION}")
-
 verbose = True
 
 
@@ -196,28 +195,12 @@ def flatten_key(sample):
     key = reduce_sym_list(key)
     return key
 
-
-# def check_inequalities(key, ineqs):
-#     for ineq in ineqs:
-#         # for ineq, veci, sign, _, is_correct in ineqs:
-#         if not ineq.is_correct:
-#             continue
-#         dot = sum([a * b for a, b in zip(ineq.coefficients, key)])
-#         if ineq.sign == IneqType.LE:
-#             if dot > ineq.b:
-#                 return False
-#         else:
-#             if dot < ineq.b:
-#                return False
-#     return True
-
 def check_inequalities(key, ineqs):
     for idx, ineq in enumerate(ineqs):
         if not ineq.is_correct:
             continue
 
         dot = sum([a * b for a, b in zip(ineq.coefficients, key)])
-
         if ineq.sign == IneqType.LE:
             if dot > ineq.b:
                 print("FAILED LE")
@@ -228,7 +211,6 @@ def check_inequalities(key, ineqs):
                 print("p_correct =", ineq.p_correct)
                 print("is_correct =", ineq.is_correct)
                 return False
-
         else:
             if dot < ineq.b:
                 print("FAILED GE")

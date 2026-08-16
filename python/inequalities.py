@@ -9,7 +9,6 @@ from python.helpers import (
 )
 from python.error_term import calc_delta_u, calc_delta_v, calc_error_term
 
-#class Inequality is defined here (Has characteristics of inequalities)
 class Inequality:
     def __init__(self, coefficients, ineq_type, b, is_correct, p_correct):
         self.coefficients = coefficients

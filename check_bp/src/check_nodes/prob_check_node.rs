@@ -51,10 +51,6 @@ impl<const K: usize, const ETA: usize> ProbCheckNode<K, ETA> {
         if inbox.is_empty() {
             return Ok(Vec::new());
         }
-
-        // BPGraph does not guarantee that inbox order is the same as the stored
-        // connection order. The binary tree returns products in leaf order, so we
-        // force a deterministic order before zipping partial products back to nodes.
         let mut inbox_map = std::collections::HashMap::with_capacity(inbox.len());
         for (node_idx, msg) in inbox {
             inbox_map.insert(node_idx, msg);
@@ -80,8 +76,6 @@ impl<const K: usize, const ETA: usize> ProbCheckNode<K, ETA> {
         let leafs: Vec<Vec<Complex<f64>>> = ordered_inbox
             .iter()
             .map(|(node_index, msg)| {
-                // Forward FFT is unnormalized in rustfft. Do not divide here;
-                // the inverse transform is scaled once in ifft().
                 msg.mult_and_transform(self.coeffs[*node_index], self.n, &self.fft)
             })
             .collect();
@@ -129,67 +123,6 @@ impl<const K: usize, const ETA: usize> ProbCheckNode<K, ETA> {
 
         Ok(res)
     }
-
-    // fn node_function_normal(
-    //     &self,
-    //     inbox: Vec<(NodeIndex, CheckMsg<ETA>)>,
-    // ) -> BPResult<Vec<(NodeIndex, CheckMsg<ETA>)>> {
-    //     if inbox.is_empty() {
-    //         return Ok(Vec::new());
-    //     }
-    //     let leafs: Vec<Vec<Complex<f64>>> = inbox
-    //         .iter()
-    //         .map(|(node_index, msg)| {
-    //             msg.mult_and_transform(self.coeffs[*node_index], self.n, &self.fft)
-    //                 .into_iter()
-    //                 .map(|p| p / self.n as f64)
-    //                 .collect()
-    //         })
-    //         .collect();
-
-    //     let products = BinMultTree::new(leafs, multiply_pointwise).calculate();
-
-    //     let partials: Vec<Vec<f64>> = products
-    //         .into_iter()
-    //         .map(|prd| ifft(prd, &self.ifft))
-    //         .collect();
-
-    //     let res = match self.op {
-    //         CmpOperator::GreaterEq => partials
-    //             .into_iter()
-    //             .zip(inbox.into_iter())
-    //             .map(|(dist_sum, ib)| {
-    //                 (
-    //                     ib.0,
-    //                     derive_from_inequality_greater_prob(
-    //                         dist_sum,
-    //                         self.value,
-    //                         self.coeffs[ib.0],
-    //                         self.prob_correct,
-    //                     ),
-    //                 )
-    //             })
-    //             .collect(),
-
-    //         CmpOperator::SmallerEq => partials
-    //             .into_iter()
-    //             .zip(inbox.into_iter())
-    //             .map(|(dist_sum, ib)| {
-    //                 (
-    //                     ib.0,
-    //                     derive_from_inequality_smaller_prob(
-    //                         dist_sum,
-    //                         self.value,
-    //                         self.coeffs[ib.0],
-    //                         self.prob_correct,
-    //                     ),
-    //                 )
-    //             })
-    //             .collect(),
-    //     };
-
-    //     Ok(res)
-    // }
 }
 
 impl<const K: usize, const ETA: usize> NodeFunction<i16, CheckMsg<ETA>, CtrlMsg, CtrlMsgA>

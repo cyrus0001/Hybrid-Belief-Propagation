@@ -13,10 +13,7 @@ pub struct CheckNode<const K: usize, const ETA: usize> {
     op: CmpOperator,
     fft: Arc<dyn Fft<f64>>,
     ifft: Arc<dyn Fft<f64>>,
-
-    // MUST map correctly: edge index → node index
     connections: Vec<NodeIndex>,
-
     enabled: bool,
 }
 
@@ -42,139 +39,81 @@ impl<const K: usize, const ETA: usize> CheckNode<K, ETA> {
             enabled: true,
         }
     }
-//     fn node_function_normal(
-//         &self,
-//         inbox: Vec<(NodeIndex, CheckMsg<ETA>)>,
-//     ) -> BPResult<Vec<(NodeIndex, CheckMsg<ETA>)>> {
-
-//         let mut fft_msgs: Vec<(NodeIndex, Vec<Complex<f64>>)> = Vec::with_capacity(inbox.len());
-
-//         for (node_idx, msg) in &inbox {
-//             let transformed = msg
-//                 .mult_and_transform(
-//                     self.coeffs[*node_idx],
-//                     self.n,
-//                     &self.fft,
-//                 )
-//                 .into_iter()
-//                 .map(|c| c / self.n as f64)
-//                 .collect();
-
-//             fft_msgs.push((*node_idx, transformed));
-//         }
-//         let only_values: Vec<Vec<Complex<f64>>> =
-//             fft_msgs.iter().map(|(_, v)| v.clone()).collect();
-
-//         let products =
-//             BinMultTree::new(only_values, multiply_pointwise).calculate();
-
-//         let partials: Vec<Vec<f64>> = products
-//             .into_iter()
-//             .map(|v| {
-//                 ifft(v, &self.ifft)
-//             })
-//             .collect();
-
-//         let mut output = Vec::with_capacity(inbox.len());
-
-//         for ((node_idx, _msg), dist_sum) in inbox.into_iter().zip(partials.into_iter()) {
-
-//             let coeff = self.coeffs[node_idx];
-
-//             let msg = match self.op {
-//                 CmpOperator::GreaterEq => {
-//                     derive_from_inequality_greater(dist_sum, self.value, coeff)
-//                 }
-//                 CmpOperator::SmallerEq => {
-//                     derive_from_inequality_smaller(dist_sum, self.value, coeff)
-//                 }
-//             };
-
-//             output.push((node_idx, msg));
-//         }
-
-//         Ok(output)
-//     }
-// }
-
-        fn node_function_normal(
-            &self,
-            inbox: Vec<(NodeIndex, CheckMsg<ETA>)>,
-        ) -> BPResult<Vec<(NodeIndex, CheckMsg<ETA>)>> {
-            if inbox.is_empty() {
-                return Ok(Vec::new());
-            }
-
-            let mut inbox_map = std::collections::HashMap::with_capacity(inbox.len());
-            for (node_idx, msg) in inbox {
-                inbox_map.insert(node_idx, msg);
-            }
-
-            let ordered_inbox: Vec<(NodeIndex, CheckMsg<ETA>)> = self
-                .connections
-                .iter()
-                .filter_map(|&node_idx| inbox_map.remove(&node_idx).map(|msg| (node_idx, msg)))
-                .collect();
-
-            if ordered_inbox.len() != self.connections.len() {
-                return Err(BPError::new(
-                    "CheckNode::node_function_normal".to_owned(),
-                    format!(
-                        "Missing incoming messages: got {}, expected {}",
-                        ordered_inbox.len(),
-                        self.connections.len()
-                    ),
-                ));
-            }
-
-            let leafs: Vec<Vec<Complex<f64>>> = ordered_inbox
-                .iter()
-                .map(|(node_idx, msg)| {
-                    msg.mult_and_transform(self.coeffs[*node_idx], self.n, &self.fft)
-                })
-                .collect();
-
-            let products = BinMultTree::new(leafs, multiply_pointwise).calculate();
-
-            let partials: Vec<Vec<f64>> = products
-                .into_iter()
-                .map(|prd| ifft(prd, &self.ifft))
-                .collect();
-
-            let res = match self.op {
-                CmpOperator::GreaterEq => partials
-                    .into_iter()
-                    .zip(ordered_inbox.into_iter())
-                    .map(|(dist_sum, (node_idx, _))| {
-                        (
-                            node_idx,
-                            derive_from_inequality_greater(
-                                dist_sum,
-                                self.value,
-                                self.coeffs[node_idx],
-                            ),
-                        )
-                    })
-                    .collect(),
-
-                CmpOperator::SmallerEq => partials
-                    .into_iter()
-                    .zip(ordered_inbox.into_iter())
-                    .map(|(dist_sum, (node_idx, _))| {
-                        (
-                            node_idx,
-                            derive_from_inequality_smaller(
-                                dist_sum,
-                                self.value,
-                                self.coeffs[node_idx],
-                            ),
-                        )
-                    })
-                    .collect(),
-            };
-
-            Ok(res)
+    fn node_function_normal(
+        &self,
+        inbox: Vec<(NodeIndex, CheckMsg<ETA>)>,
+    ) -> BPResult<Vec<(NodeIndex, CheckMsg<ETA>)>> {
+        if inbox.is_empty() {
+            return Ok(Vec::new());
         }
+
+        let mut inbox_map = std::collections::HashMap::with_capacity(inbox.len());
+        for (node_idx, msg) in inbox {
+            inbox_map.insert(node_idx, msg);
+        }
+        let ordered_inbox: Vec<(NodeIndex, CheckMsg<ETA>)> = self
+            .connections
+            .iter()
+            .filter_map(|&node_idx| inbox_map.remove(&node_idx).map(|msg| (node_idx, msg)))
+            .collect();
+
+        if ordered_inbox.len() != self.connections.len() {
+            return Err(BPError::new(
+                "CheckNode::node_function_normal".to_owned(),
+                format!(
+                    "Missing incoming messages: got {}, expected {}",
+                    ordered_inbox.len(),
+                    self.connections.len()
+                ),
+            ));
+        }
+
+        let leafs: Vec<Vec<Complex<f64>>> = ordered_inbox
+            .iter()
+            .map(|(node_idx, msg)| {
+                msg.mult_and_transform(self.coeffs[*node_idx], self.n, &self.fft)
+            })
+            .collect();
+
+        let products = BinMultTree::new(leafs, multiply_pointwise).calculate();
+        let partials: Vec<Vec<f64>> = products
+            .into_iter()
+            .map(|prd| ifft(prd, &self.ifft))
+            .collect();
+
+        let res = match self.op {
+            CmpOperator::GreaterEq => partials
+                .into_iter()
+                .zip(ordered_inbox.into_iter())
+                .map(|(dist_sum, (node_idx, _))| {
+                    (
+                        node_idx,
+                        derive_from_inequality_greater(
+                            dist_sum,
+                            self.value,
+                            self.coeffs[node_idx],
+                        ),
+                    )
+                })
+                .collect(),
+            CmpOperator::SmallerEq => partials
+                .into_iter()
+                .zip(ordered_inbox.into_iter())
+                .map(|(dist_sum, (node_idx, _))| {
+                    (
+                        node_idx,
+                        derive_from_inequality_smaller(
+                            dist_sum,
+                            self.value,
+                            self.coeffs[node_idx],
+                        ),
+                    )
+                })
+                .collect(),
+        };
+
+        Ok(res)
+    }
 
 }
 

@@ -1,7 +1,6 @@
 
 use crate::check_msg::CheckMsg;
 use belief_propagation::{BPError, BPResult, Msg, NodeFunction, NodeIndex};
-
 use std::collections::HashMap;
 
 #[derive(Clone)]
@@ -152,15 +151,10 @@ impl<const ETA: usize> NodeFunction<i16, CheckMsg<ETA>, CtrlMsg, CtrlMsgA>
         })?;
 
         self.connections = Some(connections.clone());
-
         let mut log_prior = prior;
-
         to_log(&mut log_prior);
-
         normalize_log(&mut log_prior);
-
         self.log_q = Some(log_prior);
-
         self.incoming.clear();
 
         for c in connections {
@@ -221,7 +215,6 @@ impl<const ETA: usize> NodeFunction<i16, CheckMsg<ETA>, CtrlMsg, CtrlMsgA>
                 .copied()
                 .unwrap_or_else(|| zero_log::<ETA>());
 
-            // Q_j = Q_j - old log(r_mj) + new log(r_mj)
             log_q.sub_assign(&old_msg);
             log_q.add_assign(&new_msg);
             self.incoming.insert(src, new_msg);
@@ -254,14 +247,9 @@ impl<const ETA: usize> NodeFunction<i16, CheckMsg<ETA>, CtrlMsg, CtrlMsgA>
                 )
             })?;
 
-            // q_ij = Q_j - r_ij
-
             msg.sub_assign(incoming_msg);
-
             normalize_log(&mut msg);
-
             to_exp_normalized(&mut msg);
-
             out.push((dst, msg));
         }
 
@@ -269,11 +257,8 @@ impl<const ETA: usize> NodeFunction<i16, CheckMsg<ETA>, CtrlMsg, CtrlMsgA>
     }
 
     fn reset(&mut self) -> BPResult<()> {
-
         self.last_residual = 0.0;
-
         self.incoming.clear();
-
         if let Some(connections) = &self.connections {
 
             for &c in connections {
@@ -282,13 +267,9 @@ impl<const ETA: usize> NodeFunction<i16, CheckMsg<ETA>, CtrlMsg, CtrlMsgA>
         }
 
         if let Some(prior) = self.prior {
-
             let mut log_prior = prior;
-
             to_log(&mut log_prior);
-
             normalize_log(&mut log_prior);
-
             self.log_q = Some(log_prior);
         }
 
@@ -309,7 +290,6 @@ impl<const ETA: usize> NodeFunction<i16, CheckMsg<ETA>, CtrlMsg, CtrlMsgA>
     ) -> BPResult<CtrlMsgA> {
 
         match ctrl_msg {
-
             CtrlMsg::Enable => {
                 self.enabled = true;
                 Ok(CtrlMsgA::None)

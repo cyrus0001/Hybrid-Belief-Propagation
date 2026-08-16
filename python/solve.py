@@ -12,7 +12,6 @@ from python.helpers import (
     most_likely_list,
     print_v,
 )
-# Inefficient but enough for testing
 from python.simple_gauss import simple_gauss
 
 python_kyber = import_module(f"python_kyber{version.KYBER_VERSION}")
@@ -312,7 +311,6 @@ def solve(
     return False
 
 
-# More general function for tests, not needed here
 def ln_lattice_volume(basis):
     basis = np.array(basis)
     sq = basis.transpose() @ basis
@@ -490,7 +488,6 @@ def estimate_hinted_lwe(
 def bkz_fplll(basis, block_size, path, add_fplll):
     import subprocess
     import os
-    # Strange hack because fpylll is difficult to install on some systems
     basis = str(basis).replace(",", "")
     os.makedirs("data", exist_ok=True)
     filename = f"{path}/fplll_mat.txt"

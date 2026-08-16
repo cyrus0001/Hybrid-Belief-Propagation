@@ -7,13 +7,6 @@ pub struct BinMultTree<T: Clone> {
     layer_up: usize,
     mult: fn(&T, &T) -> T,
 }
-
-/// Point-wise multiplication used for FFT-domain convolution products.
-///
-/// Important for BP:
-/// - Do not panic on underflow; return a neutral FFT message instead.
-/// - Normalize only to avoid numerical overflow/underflow. The later IFFT
-///   and probability normalization remove this arbitrary scale.
 pub fn pointwise_mult(op0: &Vec<f64>, op1: &Vec<f64>) -> Vec<f64> {
     let mut res: Vec<f64> = op0
         .iter()
@@ -27,8 +20,6 @@ pub fn pointwise_mult(op0: &Vec<f64>, op1: &Vec<f64>) -> Vec<f64> {
         .fold(0.0_f64, |a, b| a.max(b.abs()));
 
     if !max_val.is_finite() || max_val <= 1e-300 {
-        // Neutral element in frequency domain: multiplying by this does not
-        // introduce artificial preference among coefficients.
         return vec![1.0; res.len()];
     }
 
@@ -109,7 +100,6 @@ impl<T: Clone> BinMultTree<T> {
         if pad {
             len -= 1;
         }
-
         for i in (0..len).step_by(2) {
             let op_down_0 = &down[i];
             let op_down_1 = &down[i + 1];
@@ -117,9 +107,6 @@ impl<T: Clone> BinMultTree<T> {
 
             let prod0 = (self.mult)(op_down_0, op_up);
             let prod1 = (self.mult)(op_down_1, op_up);
-
-            // Reverse order is intentional: each output excludes the
-            // corresponding sibling subtree.
             up_tree[to_calc_layer].push(prod1);
             up_tree[to_calc_layer].push(prod0);
         }

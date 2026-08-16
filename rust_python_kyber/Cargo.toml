@@ -1,8 +1,8 @@
 [package]
 name = "python_kyber512"
 version = "0.1.0"
-authors = ["Julius Hermelink <julius.hermelink@unibw.de>"]
-edition = "2018"
+authors = ["Mintu Adak <mintuadak25@cse.iitk.ac.in>"]
+edition = "2026"
 
 [lib]
 name = "python_kyber512"

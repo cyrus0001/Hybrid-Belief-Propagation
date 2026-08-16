@@ -96,26 +96,20 @@ where
         for (src, msg) in inbox {
             self.incoming.insert(src, msg);
         }
-
         let mut outputs = Vec::with_capacity(connections.len());
-
         for &dst in connections {
             if !self.active_neighbors.is_empty()
                 && !self.active_neighbors.contains(&dst)
             {
                 continue;
             }
-
             let mut msg = prior.clone();
-
             for (src, incoming_msg) in &self.incoming {
                 if *src != dst {
                     msg.mult_msg(incoming_msg);
                 }
             }
-
             msg.normalize()?;
-
             self.outgoing.insert(dst, msg.clone());
             outputs.push((dst, msg));
         }
@@ -151,7 +145,6 @@ where
     fn number_inputs(&self) -> Option<usize> {
         self.connections.as_ref().map(|c| c.len())
     }
-
     fn send_control_message(
         &mut self,
         ctrl_msg: CtrlMsg,
@@ -163,15 +156,12 @@ where
                         conns.iter().cloned().collect();
                 }
             }
-
             CtrlMsg::Disable => {
                 self.active_neighbors.clear();
             }
-
             CtrlMsg::ResetMessages => {
                 self.reset()?;
             }
-
             _ => {}
         }
         Ok(CtrlMsgA::None)

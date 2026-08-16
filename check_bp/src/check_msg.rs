@@ -101,12 +101,10 @@ impl<const ETA: usize> CheckMsg<ETA> {
             if !c.re.is_finite() {
                 c.re = 0.0;
             }
-
             if !c.im.is_finite() {
                 c.im = 0.0;
             }
         }
-
         indata
     }
 
@@ -118,15 +116,12 @@ impl<const ETA: usize> CheckMsg<ETA> {
         }
 
         let sum: f64 = self.data.iter().sum();
-
         if sum < EPS {
             let uniform = 1.0 / ETA as f64;
             self.data.fill(uniform);
             return;
         }
-
         let inv_sum = 1.0 / sum;
-
         for p in &mut self.data {
             *p *= inv_sum;
         }
@@ -140,7 +135,6 @@ impl<const ETA: usize> CheckMsg<ETA> {
     pub fn add_assign(&mut self, other: &Self) {
         for (a, b) in self.data.iter_mut().zip(other.data.iter()) {
             *a += *b;
-
             if !a.is_finite() {
                 *a = -690.7755278982137;
             }
@@ -314,7 +308,6 @@ impl<const ETA: usize> Iterator for CheckMsgIntoIterator<ETA> {
         let val = self.msg.get(idx)?;
 
         self.index += 1;
-
         Some((idx, val))
     }
 }

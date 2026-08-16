@@ -45,15 +45,6 @@ def total_correct(most_likely, key):
 
 
 def split_e_s(key):
-    """
-    Split the flattened BP key vector into e and s parts.
-
-    In this implementation flatten_key(sample) returns:
-        key = eflat + sflat
-
-    Therefore, the first half contains error coefficients e and
-    the second half contains secret coefficients s.
-    """
     n = len(key) // 2
     return key[:n], key[n:]
 
@@ -62,7 +53,6 @@ def count_e_s_correct(guessed_key, key):
     """Count correct e and s coefficients separately."""
     e_true, s_true = split_e_s(key)
     e_guess, s_guess = split_e_s(guessed_key)
-
     e_correct = sum(1 for g, t in zip(e_guess, e_true) if g == t)
     s_correct = sum(1 for g, t in zip(s_guess, s_true) if g == t)
 
@@ -70,12 +60,6 @@ def count_e_s_correct(guessed_key, key):
 
 
 def count_e_s_recovered_chain(probs_dict, key):
-    """
-    Count how many of the entropy-ordered recovered coefficients belong to e and s.
-
-    This follows the same logic as count_correct(): coefficients are sorted by
-    confidence/entropy and counted until the first incorrect coefficient appears.
-    """
     n = len(key) // 2
     sorted_props = sort_key_indices(probs_dict)
 
@@ -116,12 +100,9 @@ def safe_hist(data, bins):
 
     if len(data) == 0:
         return 10
-
     dmin, dmax = min(data), max(data)
-
     if dmin == dmax:
         return 1 
-
     return min(bins, max(10, int(math.sqrt(len(data)))))
 
 
@@ -156,9 +137,6 @@ class PropagationDataStep:
         self.variances = variances
         self.ordered_key_indices = ordered_key_indices
         self.distance_to_correct = distance_to_correct
-
-        # Separate recovery metrics for e and s.
-        # key = e || s, so each part has length len(key)//2.
         self.correct_e_coefficients = correct_e_coefficients
         self.correct_s_coefficients = correct_s_coefficients
         self.recovered_e_coefficients = recovered_e_coefficients
@@ -393,18 +371,12 @@ class LWEInstance:
         a_map = lambda p: p.intt().montgomery_reduce().to_list()
         a = [[a_map(sample.pk.a[i].to_list()[j]) for j in range(k)] for i in range(k)]
         b = sample.pk.pk.intt().montgomery_reduce().to_lists()
-        ############# Sanity checks regarding NTT and Montgomery domain #############
-        # intt: *R^-1
-        # montgomery_reduce: *R^-1
-        # to_mont: *R
-        # mul: *R
         a_s = (sample.sk.sk.apply_matrix_left_ntt(sample.pk.a)).intt()
         a_s_e = a_s + sample.e
         assert (
             a_s_e.reduce().to_lists()
             == sample.pk.pk.intt().montgomery_reduce().to_lists()
         )
-        #############
         a_mat = list(
             map(
                 lambda ai: ai.intt().montgomery_reduce().to_lists(),
@@ -801,8 +773,6 @@ class PropagationData:
                 step_dir, self.key, self.kyber_ver, plot_type, bins, plot_max
             )
 
-
-    # New added 
     def plot_research(self):
         if not self.steps:
             print_v("No step data available.")

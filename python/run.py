@@ -43,10 +43,7 @@ def propagate(
         thread_count = multiprocessing.cpu_count()
 
     success = False
-
-    # Same as SBP code
     step_size *= 2
-
     bp_start = time.perf_counter()
 
     results_list = graph.get_results(thread_count)
@@ -294,10 +291,7 @@ def create_graph_inequalities(ineqs, dist):
 
     return g
 
-#This is the function which produces the inequalities
-
 def _parse_ineq_type(value):
-    """Convert user input into IneqType."""
     if value is None:
         return None
     if value in (IneqType.LE, IneqType.GE):
@@ -308,7 +302,6 @@ def _parse_ineq_type(value):
         return IneqType.LE
     if value in ("ge", ">=", "greater", "larger", "greatereq"):
         return IneqType.GE
-
     raise ValueError("Inequality type must be 'le'/'<=' or 'ge'/'>='.")
 
 
@@ -326,13 +319,10 @@ def _weaken_bound_with_offset(b, sign, offset):
 
     if offset == 0:
         new_b = b
-
     elif sign == IneqType.LE:
         new_b = b + offset
-
     elif sign == IneqType.GE:
         new_b = b - offset
-
     else:
         raise ValueError("Unknown inequality sign.")
 
@@ -340,16 +330,10 @@ def _weaken_bound_with_offset(b, sign, offset):
 
 
 def _should_flip(idx, p_correct):
-    """
-    Deterministically mark approximately (1 - p_correct) fraction as wrong.
-
-    This keeps your old code's deterministic style instead of introducing randomness.
-    """
     if p_correct >= 1.0:
         return False
     if p_correct <= 0.0:
         return True
-
     wrong_rate = 1.0 - p_correct
     return ((idx + 1) * wrong_rate) >= (int(idx * wrong_rate) + 1)
 
@@ -407,8 +391,6 @@ def sample_inequalities(
     accepted_le = 0
     attempts = 0
 
-    # while loop is important: if default_sign is used, we still return exactly
-    # number_faults accepted inequalities rather than fewer inequalities.
     while len(inequalities) < number_faults:
         attempts += 1
         coeffs = None
@@ -433,21 +415,16 @@ def sample_inequalities(
         else:
             generated_le += 1
 
-        # Feature 1: sample only one inequality sign if requested.
         if default_sign is not None and sign != default_sign:
             continue
 
-        # Feature 2: sign-dependent correctness probability.
         p_correct_ineq = p_le if sign == IneqType.LE else p_ge
 
-        # Backward-compatible option: one sign can be always correct.
         if ineq_always_correct is not None and sign == ineq_always_correct:
             p_correct_ineq = 1.0
 
         is_correct = True
         idx = len(inequalities)
-
-        # Preserve old num_certain_correct behavior for legacy runs.
         if idx < num_certain_correct:
             p_correct_ineq_for_graph = 1.0
         else:
@@ -456,9 +433,6 @@ def sample_inequalities(
                 is_correct = False
                 errors += 1
                 sign = IneqType.GE if sign == IneqType.LE else IneqType.LE
-
-        # Feature 3: positive offset noise on b.
-        # Apply after possible sign flip, so the final inequality remains weakened.
         b = _weaken_bound_with_offset(b, sign, offset)
 
         inequalities.append(

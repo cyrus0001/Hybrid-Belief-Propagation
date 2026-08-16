@@ -3,7 +3,6 @@ use crate::bin_var_node::{BinVariableNode, CtrlMsg, CtrlMsgA};
 use crate::check_msg::CheckMsg;
 use crate::check_nodes::{multiply_pointwise, ifft, CmpOperator, ProbCheckNode};
 use std::collections::HashMap;
-
 use belief_propagation::{
     BPError,
     BPGraph,
@@ -11,47 +10,20 @@ use belief_propagation::{
     Msg,
     Probability,
 };
-
 use crossbeam;
 use pyo3::prelude::*;
 use pyo3::{create_exception, PyResult};
-
 use rustfft::{
     num_complex::Complex,
     FftPlanner,
 };
-
 use std::convert::TryInto;
-
-#[cfg(not(feature = "frodo640"))]
-const N: usize = 1024;
-
-#[cfg(feature = "frodo640")]
-const N: usize = 4096;
-
-#[cfg(feature = "kyber1024")]
-const K: usize = 2048;
-
-#[cfg(feature = "kyber768")]
-const K: usize = 1536;
 
 #[cfg(feature = "kyber512")]
 const K: usize = 1024;
 
-#[cfg(feature = "frodo640")]
-const K: usize = 1280;
-
-#[cfg(feature = "kyber1024")]
-const ETA: usize = 5;
-
-#[cfg(feature = "kyber768")]
-const ETA: usize = 5;
-
 #[cfg(feature = "kyber512")]
 const ETA: usize = 7;
-
-#[cfg(feature = "frodo640")]
-const ETA: usize = 25;
 
 const EPS: f64 = 1e-100;
 
@@ -116,13 +88,8 @@ struct ManualCheck<const K: usize> {
 
 #[pyclass]
 pub struct CheckGraph {
-    // Original BPGraph is kept for SBP / old propagation.
     g: BPGraph<i16, CheckMsg<ETA>, CtrlMsg, CtrlMsgA>,
     var_nodes: usize,
-
-    // Explicit state for manual HBP.
-    // beliefs_log[j] stores Q_j in log-domain.
-    // r_msgs_log[m][j] stores log R_{m,j}. Neutral message is zero log-vector.
     priors: Vec<CheckMsg<ETA>>,
     beliefs_log: Vec<CheckMsg<ETA>>,
     r_msgs_log: Vec<Vec<CheckMsg<ETA>>>,
@@ -235,10 +202,7 @@ impl CheckGraph {
             prob_correct: prob_correct.clamp(0.0, 1.0),
             connections,
         });
-
-        // Adding a new check invalidates the old manual-HBP R state until ini() is called again.
         self.use_manual_results = false;
-
         let check_node: ProbCheckNode<K, ETA> =
             ProbCheckNode::new(
                 coeff_array,
@@ -281,9 +245,6 @@ impl CheckGraph {
             .initialize()
             .map_err(CheckGraphError::from_bp)?;
 
-        // Manual HBP initialization.
-        // R messages are neutral in log-domain: all zeros. Since Q is normalized
-        // after each group, adding/subtracting a constant log-vector is unnecessary.
         self.beliefs_log = self.priors
             .iter()
             .map(to_log_msg)
@@ -305,8 +266,6 @@ impl CheckGraph {
         steps: usize,
         threads: u32,
     ) -> PyResult<()> {
-
-        // Standard SBP/CABP path uses BPGraph results, not manual HBP results.
         self.use_manual_results = false;
 
         if threads == 0 {
@@ -377,8 +336,6 @@ impl CheckGraph {
         for _ in 0..steps {
             for group_start in (0..m).step_by(group_size) {
                 let group_end = std::cmp::min(group_start + group_size, m);
-
-                // 1. old_sum[j] = sum_{check in group} log R_old[check][j]
                 let mut old_sum = vec![zero_log_msg::<ETA>(); self.var_nodes];
 
                 for check_id in group_start..group_end {
@@ -386,14 +343,7 @@ impl CheckGraph {
                         old_sum[j].add_assign(&self.r_msgs_log[check_id][j]);
                     }
                 }
-
-                // Snapshot Q before this group. Every check in the group must use
-                // this same pre-group Q. This is the SBP-inside-group condition.
                 let q_snapshot = self.beliefs_log.clone();
-
-                // 2. For every check in the group, compute q_mj = exp(Q_j - log R_old[m][j])
-                //    and then compute R_new[m][j]. Checks are independent here, so this part
-                //    is parallelized like SBP.
                 let new_group_messages = compute_group_updates_parallel(
                     &self.manual_checks,
                     &self.r_msgs_log,
@@ -403,7 +353,6 @@ impl CheckGraph {
                     worker_count,
                 )?;
 
-                // 3. Store new R and compute new_sum[j] = sum_{check in group} log R_new[check][j]
                 let mut new_sum = vec![zero_log_msg::<ETA>(); self.var_nodes];
 
                 for (check_id, messages) in new_group_messages {
@@ -413,10 +362,6 @@ impl CheckGraph {
                         new_sum[j].add_assign(&r_log);
                     }
                 }
-
-                // 4. One CABP-style belief refresh after the whole group finishes:
-                //    Q[j] = Q[j] - old_sum[j] + new_sum[j]
-                // No Q update happens inside the group.
                 for j in 0..self.var_nodes {
                     self.beliefs_log[j].sub_assign(&old_sum[j]);
                     self.beliefs_log[j].add_assign(&new_sum[j]);
@@ -770,51 +715,35 @@ fn fetch_results_parallel(
         let mut handles = Vec::new();
 
         for chunk in nodes.chunks(chunk_size) {
-
             handles.push(scope.spawn(move |_| {
-
                 let mut local = Vec::new();
-
                 for node in chunk {
-
                     let res = g.get_result(*node)
                         .map(|r| {
-
                             r.map(|mut probs| {
-
                                 sanitize_distribution(
                                     &mut probs
                                 );
-
                                 let ent =
                                     calc_entropy(&probs);
-
                                 (probs, ent)
                             })
                         });
-
                     local.push((*node, res));
                 }
-
                 local
             }));
         }
-
         let mut results = HashMap::new();
-
         for h in handles {
-
             let local =
                 h.join()
                     .expect("Thread join failed");
-
             for (node, res) in local {
                 results.insert(node, res?);
             }
         }
-
         Ok(results)
-
     }).expect("Scoped threading failed")
 }
 
@@ -823,26 +752,19 @@ fn sanitize_distribution(
 ) {
 
     for (_, p) in probs.iter_mut() {
-
         if !p.is_finite() || *p < 0.0 {
             *p = 0.0;
         }
     }
-
     let sum: f64 = probs.values().sum();
-
     if sum < EPS {
-
         let uniform =
             1.0 / probs.len() as f64;
-
         for (_, p) in probs.iter_mut() {
             *p = uniform;
         }
-
         return;
     }
-
     for (_, p) in probs.iter_mut() {
         *p /= sum;
     }
@@ -853,14 +775,11 @@ fn calc_entropy(
 ) -> f64 {
 
     let mut ent = 0.0;
-
     for (_, p) in probs {
-
         if *p > EPS {
             ent -= p * p.log2();
         }
     }
-
     ent
 }
 
@@ -881,18 +800,13 @@ pub fn test_fft_2(
     }
 
     let n = op0.len() + op1.len();
-
     let mut planner = FftPlanner::new();
-
     let fft = planner.plan_fft_forward(n);
     let ifft = planner.plan_fft_inverse(n);
-
     let mut op0_fft =
         vec![Complex { re: 0.0, im: 0.0 }; n];
-
     let mut op1_fft =
         vec![Complex { re: 0.0, im: 0.0 }; n];
-
     for i in 0..op0.len() {
 
         op0_fft[i].re = op0[i];
@@ -908,9 +822,7 @@ pub fn test_fft_2(
             .zip(op1_fft.iter())
             .map(|(a, b)| a * b)
             .collect();
-
     ifft.process(&mut res_fft);
-
     let res: Vec<f64> =
         res_fft
             .iter()
@@ -967,27 +879,14 @@ pub fn test_fft_3(op0: Vec<f64>, op1: Vec<f64>, op2: Vec<f64>) -> (Vec<f64>, Vec
         .zip(op1_fft_in.iter())
         .map(|(p0, p1)| p0 * p1)
         .collect();
-    //ifft.process(&mut res_fft);
 
-    //println!("{:?}\n", res_fft.iter().map(|p| p.re).collect::<Vec<f64>>());
-    //println!("{:?}\n", op2_fft_in);
-    //println!("{:?}\n\n", res_temp);
-    //fft.process(&mut res_fft);
-    //println!("FFT: {:?}\n\n", res_fft);
-    //res_fft.iter_mut().for_each(|p| *p/=n as f64);
     fft.process(&mut op2_fft_in);
-    //println!("FFT: {:?}\n\n", op2_fft_in);
-    //op2_fft_in.iter_mut().for_each(|p| *p/=(n as f64).sqrt());
-
     let mut res_fft2: Vec<Complex<f64>> = res_fft
         .iter()
         .zip(op2_fft_in.iter())
         .map(|(p0, p1)| p0 * p1)
         .collect();
-
-    //println!("FFT mult: {:?}\n\n", res_fft2);
     ifft.process(&mut res_fft2);
-    //println!("IFFT mult: {:?}\n\n", res_fft2);
 
     let res_temp: Vec<f64> = res_fft2.iter().map(|c| c.re).collect();
     let mut res: Vec<f64> = vec![0.0; res_temp.len()];

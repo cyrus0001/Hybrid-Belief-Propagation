@@ -1,8 +1,8 @@
 [package]
 name = "check_bp512"
 version = "0.1.0"
-authors = ["Julius Hermelink <julius.hermelink@unibw.de>"]
-edition = "2018"
+authors = ["Mintu Adak <mintuadak25@cse.iitk.ac.in>"]
+edition = "2026"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -23,7 +23,7 @@ extension-module = ["pyo3/extension-module"]
 default = ["extension-module", "kyber512"]
 
 [dependencies.belief_propagation]
-git = "https://github.com/juliusjh/belief_propagation.git"
+git = "https://github.com/cyrus0001/Hybrid-Belief-Propagation.git"
 branch = "main"
 features = []
 

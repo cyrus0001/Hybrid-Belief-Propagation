@@ -4,7 +4,6 @@ import python.version as version
 python_kyber = import_module(f"python_kyber{version.KYBER_VERSION}")
 from python.helpers import transpose
 
-#Not sure what this function does
 def compress_decompress(p):
     if type(p).__name__ == "Polyvec":
         return python_kyber.Polyvec.from_bytes_compressed(p.to_bytes_compressed())

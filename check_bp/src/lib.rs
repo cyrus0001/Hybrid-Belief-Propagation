@@ -52,6 +52,5 @@ fn check_bp640(_: Python, m: &PyModule) -> PyResult<()> {
     m.add_class::<bin_tree::PyBinMultTreeList>()?;
     m.add_function(wrap_pyfunction!(test_fft_2, m)?).unwrap();
     m.add_function(wrap_pyfunction!(test_fft_3, m)?).unwrap();
-
     Ok(())
 }

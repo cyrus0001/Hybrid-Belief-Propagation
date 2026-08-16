@@ -1,8 +1,6 @@
 //use belief_propagation::Msg;
 use rustfft::{num_complex::Complex, Fft};
-
 use std::sync::Arc;
-
 use crate::check_msg::CheckMsg;
 
 pub mod prob_check_node;
@@ -84,12 +82,10 @@ pub fn multiply_pointwise(
         if !p.re.is_finite() {
             p.re = 0.0;
         }
-
         if !p.im.is_finite() {
             p.im = 0.0;
         }
     }
-
     prod
 }
 
@@ -114,9 +110,7 @@ pub fn ifft(
         result[i] = temp[i + half];
         result[i + half] = temp[i];
     }
-
     to_probabilities(&mut result);
-
     result
 }
 
@@ -130,17 +124,13 @@ pub fn to_probabilities(data: &mut Vec<f64>) {
 
     let sum: f64 = data.iter().sum();
     if sum < EPS {
-
         let uniform = 1.0 / data.len() as f64;
-
         for p in data.iter_mut() {
             *p = uniform;
         }
-
         return;
     }
     let inv_sum = 1.0 / sum;
-
     for p in data.iter_mut() {
         *p *= inv_sum;
     }
@@ -157,14 +147,10 @@ fn derive_from_inequality_greater<const ETA: usize>(
     let high = low + ETA as i16 - 1;
 
     for v in low..=high {
-
         let shifted = value - coeff * v;
-
         result[v] = pdf_ge(&dist_sum, shifted);
     }
-
     result.to_probabilities();
-
     result
 }
 
@@ -175,19 +161,13 @@ fn derive_from_inequality_smaller<const ETA: usize>(
 ) -> CheckMsg<ETA> {
 
     let mut result = CheckMsg::new();
-
     let low = -(ETA as i16) / 2;
     let high = low + ETA as i16 - 1;
-
     for v in low..=high {
-
         let shifted = value - coeff * v;
-
         result[v] = pdf_le(&dist_sum, shifted);
     }
-
     result.to_probabilities();
-
     result
 }
 
@@ -199,27 +179,19 @@ fn derive_from_inequality_greater_prob<const ETA: usize>(
 ) -> CheckMsg<ETA> {
 
     let mut result = CheckMsg::new();
-
     let p_good = prob_correct.clamp(0.0, 1.0);
     let p_bad = 1.0 - p_good;
-
     let low = -(ETA as i16) / 2;
     let high = low + ETA as i16 - 1;
-
     for v in low..=high {
-
         let shifted = value - coeff * v;
-
         let p_ge = pdf_ge(&dist_sum, shifted);
         let p_le = pdf_le(&dist_sum, shifted);
-
         result[v] =
             p_good * p_ge +
             p_bad * p_le;
     }
-
     result.to_probabilities();
-
     result
 }
 

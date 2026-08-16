@@ -71,14 +71,6 @@ def qr(a, q, inplace=False):
             break
         nz += 1
     a = a[:nz]
-
-    # if normalise:
-    #    for i in range(len(a)):
-    #        norm = math.sqrt(dot(a[i], a[i], q)) #TODO: square root mod q
-    #        norm_inv = pow(norm, -1, q)
-    #        a[i] = [(norm_inv*aij) % q for aij in a[i]]
-    #        for j in range(len(r)):
-    #            r[j][i] = (r[j][i]*norm) % q
     return a, r
 
 
