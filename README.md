@@ -117,8 +117,8 @@ source run_automate.sh
 ```
 
 This experiment considers two groups of inequalities:
-- **Half of the inequalities** are certainly correct (\(p=1\)).
-- **The remaining half** are noisy, with correctness probabilities \(p \in \{0.6, 0.7, 0.8, 0.9\}\).
+- **Half of the inequalities** are certainly correct \(p=1\).
+- **The remaining half** are noisy, with correctness probabilities p = 0.6, 0.7, 0.8, 0.9.
 
 The script automatically runs the experiments for each probability setting to analyze the impact of noise on secret recovery and the overall performance of the belief-propagation framework.
 
