@@ -2,7 +2,7 @@
 
 ## Acknowledgements
 
-We would like to thank [Julius Hermilink](https://github.com/juliusjh) for making the original implementation publicly available in the repository [improved_decryption_error_recovery](https://github.com/juliusjh/improved_decryption_error_recovery).
+We would like to thank [Julius Hermelink](https://github.com/juliusjh) for making the original implementation publicly available in the repository [improved_decryption_error_recovery](https://github.com/juliusjh/improved_decryption_error_recovery).
 
 Our work builds upon and extends this implementation of belief-propagation-based decryption error recovery. We gratefully acknowledge the original authors for sharing their code, which provided a valuable starting point for our research.
 
