@@ -1,5 +1,11 @@
 # An Improved Belief-Propagation Framework for Cryptanalysis of Lattice-Based Cryptography
 
+## Acknowledgements
+
+We would like to thank [Julius J. H.](https://github.com/juliusjh) for making the original implementation publicly available in the repository [improved_decryption_error_recovery](https://github.com/juliusjh/improved_decryption_error_recovery).
+
+Our work builds upon and extends this implementation of belief-propagation-based decryption error recovery. We gratefully acknowledge the original authors for sharing their code, which provided a valuable starting point for our research.
+
 ## Installation and Setup (Linux)
 
 ### Prerequisites
