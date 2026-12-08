@@ -104,6 +104,10 @@ python3 recover.py new --ineq-always-correct ge 10000
 
 Consider a sample where one type of inequality (e.g., `ge`) is always correct with probability \(p=1\), while the other type (e.g., `le`) is correct with probability \(p=0.8\):
 
+```bash
+python3 recover.py new --ineq-always-correct ge --p-le 0.8 16000
+```
+
 **6. Security analysis with noisy inequalities**
 
 To evaluate the security and secret-recovery performance under noisy inequalities, run the automated script:
@@ -118,7 +122,5 @@ This experiment considers two groups of inequalities:
 
 The script automatically runs the experiments for each probability setting to analyze the impact of noise on secret recovery and the overall performance of the belief-propagation framework.
 
-```bash
-python3 recover.py new --ineq-always-correct ge --p-le 0.8 16000
-```
+
 
