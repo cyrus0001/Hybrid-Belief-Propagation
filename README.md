@@ -1,4 +1,4 @@
-# Instructions for running
+# An Improved Belief-Propagation Framework for Cryptanalysis of Lattice-Based Cryptography
 
 # For Linux 
 1) To install ensure that recent rust and python3.10.20 versions are installed.
