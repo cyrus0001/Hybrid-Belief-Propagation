@@ -1,44 +1,110 @@
 # An Improved Belief-Propagation Framework for Cryptanalysis of Lattice-Based Cryptography
 
-# For Linux 
-1) To install ensure that recent rust and python3.10.20 versions are installed.
-2) Then use "source setup.sh" to create the virtual environment (virtualenv needs to be installed), source it, compile the modified PQClean and the rust packages, and install python packages.
+## Installation and Setup (Linux)
 
-OR Manually 
-step 1 : First Create a virtual environment by use this command 
-python3 -m venv Lattice 
+### Prerequisites
+
+Ensure that the following are installed on your system:
+
+- Python 3.10.20
+- A recent version of Rust
+- `virtualenv` (if using the automated setup script)
+
+### Option 1: Automated Installation
+
+Run the following command:
+
+```bash
+source setup.sh
+```
+
+This script automatically creates and activates the virtual environment, compiles the modified PQClean and Rust packages, and installs the required Python dependencies.
+
+### Option 2: Manual Installation
+
+**Step 1: Create and activate a virtual environment**
+
+```bash
+python3 -m venv Lattice
 source Lattice/bin/activate
+```
 
-Step 2 : Install the requirements library 
+**Step 2: Install the required Python dependencies**
+
+```bash
 pip3 install -r requirements.txt
+```
 
-Step 3: Install maturin 
+**Step 3: Install Maturin**
+
+```bash
 pip3 install maturin
+```
 
-Step 4: Rust Building 
-echo "Building and installing rust_python_kyber..."
+**Step 4: Build and install `rust_python_kyber`**
+
+```bash
 cd rust_python_kyber
 maturin develop --release
 cd ..
+```
 
-Step 5: Building Check_bp
-echo "Building and installing check_bp..."
+**Step 5: Build and install `check_bp`**
+
+```bash
 cd check_bp
 chmod +x setup.sh
 ./setup.sh
 cd ..
+```
 
-Step 6 : (a) To start a recovery secret when all the inequalities are considered as certainly correct with probabilities p = 1 by the command "python3 recover.py new 10000".
+## Running the Attack
 
-(b) To recover a secret where inequalities are certain correct and apply ciphertext filtering 10 -> "python3 recover.py new --max-detla-v 10 5000".
+After completing the installation, activate the virtual environment and execute the appropriate command using `recover.py`.
 
-(c) Consider a sample inequalities (lets say 12000) and give options such that some of the inequalities are correct with p = 1 (lets say 4000) and the rest are correct with lets say some p=0.8 . This can be executed using the command : "python3 recover.py new --p-correct 0.8 --certain-correct 4000 12000".
+**1. Secret recovery using all inequalities as certainly correct**
 
-(d) We consider a sample where all the inequalities are same sign (ge or le), in this case use this command : "python3 recover.py --ineq-always-correct ge 10000" or "python3 recover.py new --ineq-always-correct ge 10000"
+Consider all inequalities to be correct with probability \(p=1\). For example, to generate and process 10,000 inequalities:
 
-(e) Consider a sample of inequalities where one type of inequalities (like ge) is always correct with probability p = 1 and the other type of inequalities (like le) is of probability p < 1. Use this command : "python3 recover.py new --ineq-always-correct ge --p-le 0.8 16000".
+```bash
+python3 recover.py new 10000
+```
 
+**2. Secret recovery with ciphertext filtering**
 
+Consider all inequalities as certainly correct and apply ciphertext filtering with a maximum delta value of 10:
 
+```bash
+python3 recover.py new --max-detla-v 10 5000
+```
 
+**3. Secret recovery with probabilistically correct inequalities**
+
+Consider a sample of 12,000 inequalities, where 4,000 inequalities are certainly correct (\(p=1\)), while the remaining inequalities are correct with probability \(p=0.8\):
+
+```bash
+python3 recover.py new --p-correct 0.8 --certain-correct 4000 12000
+```
+
+**4. Secret recovery with inequalities of the same type**
+
+Consider a sample where all inequalities have the same direction (`ge` or `le`). For example, to consider all inequalities as `ge`:
+
+```bash
+python3 recover.py --ineq-always-correct ge 10000
+```
+
+Alternatively, use:
+
+```bash
+python3 recover.py new --ineq-always-correct ge 10000
+```
+
+**5. Secret recovery with different probabilities for inequality types**
+
+Consider a sample where one type of inequality (e.g., `ge`) is always correct with probability \(p=1\), while the other type (e.g., `le`) is correct with probability \(p=0.8\):
+
+```bash
+python3 recover.py new --ineq-always-correct ge --p-le 0.8 16000
+```
 
